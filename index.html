@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>机房进站登记薄</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://cdn.jsdelivr.net/npm/font-awesome@4.7.0/css/font-awesome.min.css" rel="stylesheet">
+</head>
+<body class="bg-gray-100">
+  <div class="container mx-auto px-4 py-8 max-w-4xl">
+    <header class="mb-8 text-center">
+      <h1 class="text-3xl font-bold text-gray-800 mb-2">机房进站登记薄</h1>
+      <p class="text-gray-600">记录人员进站信息及事由</p >
+    </header>
+
+    <!-- 筛选区 -->
+    <div class="bg-white rounded-lg shadow-md p-4 mb-6">
+      <div class="flex flex-wrap gap-4 items-center justify-between">
+        <div class="flex gap-3">
+          <div>
+            <label class="block text-sm text-gray-600 mb-1">机房名称</label>
+            <input type="text" id="filter-room" class="border border-gray-300 rounded px-3 py-2 w-40" placeholder="搜索机房">
+          </div>
+          <div>
+            <label class="block text-sm text-gray-600 mb-1">姓名</label>
+            <input type="text" id="filter-name" class="border border-gray-300 rounded px-3 py-2 w-32" placeholder="搜索姓名">
+          </div>
+        </div>
+        <button id="add-btn" class="bg-blue-600 text-white px-4 py-2 rounded hover:bg-blue-700 flex items-center gap-2">
+          <i class="fa fa-plus"></i> 新增登记
+        </button>
+      </div>
+    </div>
+
+    <!-- 登记列表 -->
+    <div class="bg-white rounded-lg shadow-md overflow-hidden">
+      <table class="min-w-full divide-y divide-gray-200">
+        <thead class="bg-gray-50">
+          <tr>
+            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">登记时间</th>
+            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">机房名称</th>
+            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">姓名</th>
+            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">身份证号</th>
+            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">联系电话</th>
+            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">进站事由</th>
+            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">操作</th>
+          </tr>
+        </thead>
+        <tbody id="record-list" class="bg-white divide-y divide-gray-200">
+          <!-- 示例数据 -->
+          <tr>
+            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">2023-10-20 09:15:00</td>
+            <td class="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">绿春县骑马坝托河</td>
+            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">张克发</td>
+            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">532531199206191411</td>
+            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">19116058053</td>
+            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">巡检</td>
+            <td class="px-6 py-4 whitespace-nowrap text-sm font-medium">
+              <button onclick="editRecord(1)" class="text-indigo-600 hover:text-indigo-900 mr-3">
+                <i class="fa fa-pencil"></i> 编辑
+              </button>
+              <button onclick="deleteRecord(1)" class="text-red-600 hover:text-red-900">
+                <i class="fa fa-trash"></i> 删除
+              </button>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+      <div id="empty-state" class="py-16 text-center text-gray-500 hidden">
+        <i class="fa fa-file-text-o text-4xl mb-3"></i>
+        <p>暂无登记记录，请添加新记录</p >
+      </div>
+    </div>
+  </div>
+
+  <!-- 登记模态框 -->
+  <div id="modal" class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 hidden">
+    <div class="bg-white rounded-lg w-full max-w-md p-6">
+      <div class="flex justify-between items-center mb-4">
+        <h2 id="modal-title" class="text-xl font-bold text-gray-800">新增登记</h2>
+        <button id="close-modal" class="text-gray-500 hover:text-gray-700">
+          <i class="fa fa-times text-xl"></i>
+        </button>
+      </div>
+      
+      <form id="record-form">
+        <input type="hidden" id="record-id">
+        <div class="mb-4">
+          <label class="block text-sm text-gray-600 mb-1" for="room-name">机房名称 *</label>
+          <input type="text" id="room-name" class="border border-gray-300 rounded px-3 py-2 w-full" required>
+        </div>
+        <div class="mb-4">
+          <label class="block text-sm text-gray-600 mb-1" for="person-name">姓名 *</label>
+          <input type="text" id="person-name" class="border border-gray-300 rounded px-3 py-2 w-full" required>
+        </div>
+        <div class="mb-4">
+          <label class="block text-sm text-gray-600 mb-1" for="id-card">身份证号 *</label>
+          <input type="text" id="id-card" class="border border-gray-300 rounded px-3 py-2 w-full" placeholder="18位身份证号" required>
+        </div>
+        <div class="mb-4">
+          <label class="block text-sm text-gray-600 mb-1" for="phone">联系电话 *</label>
+          <input type="tel" id="phone" class="border border-gray-300 rounded px-3 py-2 w-full" required>
+        </div>
+        <div class="mb-6">
+          <label class="block text-sm text-gray-600 mb-1" for="reason">进站事由 *</label>
+          <input type="text" id="reason" class="border border-gray-300 rounded px-3 py-2 w-full" placeholder="如：巡检、维护等" required>
+        </div>
+        <div class="flex justify-end gap-3">
+          <button type="button" id="cancel-btn" class="border border-gray-300 px-4 py-2 rounded hover:bg-gray-100">取消</button>
+          <button type="submit" class="bg-blue-600 text-white px-4 py-2 rounded hover:bg-blue-700">保存</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    // 存储登记记录
+    let records = JSON.parse(localStorage.getItem('roomRecords')) || [
+      {
+        id: 1,
+        time: '2023-10-20 09:15:00',
+        roomName: '绿春县骑马坝托河',
+        name: '张克发',
+        idCard: '532531199206191411',
+        phone: '19116058053',
+        reason: '巡检'
+      }
+    ];
+
+    // DOM元素
+    const recordListEl = document.getElementById('record-list');
+    const emptyStateEl = document.getElementById('empty-state');
+    const addBtn = document.getElementById('add-btn');
+    const modalEl = document.getElementById('modal');
+    const closeModalBtn = document.getElementById('close-modal');
+    const cancelBtn = document.getElementById('cancel-btn');
+    const recordForm = document.getElementById('record-form');
+    const modalTitle = document.getElementById('modal-title');
+    const filterRoomEl = document.getElementById('filter-room');
+    const filterNameEl = document.getElementById('filter-name');
+
+    // 初始化渲染
+    renderRecords();
+    setupEvents();
+
+    // 渲染记录列表
+    function renderRecords(filtered = null) {
+      const data = filtered || records;
+      
+      if (data.length === 0) {
+        recordListEl.innerHTML = '';
+        emptyStateEl.classList.remove('hidden');
+        return;
+      }
+      
+      emptyStateEl.classList.add('hidden');
+      recordListEl.innerHTML = data.map(item => `
+        <tr>
+          <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">${item.time}</td>
+          <td class="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">${item.roomName}</td>
+          <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">${item.name}</td>
+          <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">${item.idCard}</td>
+          <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">${item.phone}</td>
+          <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">${item.reason}</td>
+          <td class="px-6 py-4 whitespace-nowrap text-sm font-medium">
+            <button onclick="editRecord(${item.id})" class="text-indigo-600 hover:text-indigo-900 mr-3">
+              <i class="fa fa-pencil"></i> 编辑
+            </button>
+            <button onclick="deleteRecord(${item.id})" class="text-red-600 hover:text-red-900">
+              <i class="fa fa-trash"></i> 删除
+            </button>
+          </td>
+        </tr>
+      `).join('');
+    }
+
+    // 绑定事件
+    function setupEvents() {
+      // 新增记录
+      addBtn.addEventListener('click', () => {
+        modalTitle.textContent = '新增登记';
+        recordForm.reset();
+        document.getElementById('record-id').value = '';
+        modalEl.classList.remove('hidden');
+      });
+
+      // 关闭模态框
+      closeModalBtn.addEventListener('click', () => modalEl.classList.add('hidden'));
+      cancelBtn.addEventListener('click', () => modalEl.classList.add('hidden'));
+
+      // 提交表单
+      recordForm.addEventListener('submit', (e) => {
+        e.preventDefault();
+        saveRecord();
+      });
+
+      // 筛选功能
+      filterRoomEl.addEventListener('input', filterRecords);
+      filterNameEl.addEventListener('input', filterRecords);
+    }
+
+    // 筛选记录
+    function filterRecords() {
+      const roomVal = filterRoomEl.value.toLowerCase();
+      const nameVal = filterNameEl.value.toLowerCase();
+      
+      const filtered = records.filter(item => 
+        item.roomName.toLowerCase().includes(roomVal) && 
+        item.name.toLowerCase().includes(nameVal)
+      );
+      
+      renderRecords(filtered);
+    }
+
+    // 保存记录
+    function saveRecord() {
+      const id = document.getElementById('record-id').value;
+      const now = new Date();
+      const timeStr = `${now.getFullYear()}-${(now.getMonth() + 1).toString().padStart(2, '0')}-${now.getDate().toString().padStart(2, '0')} ${now.getHours().toString().padStart(2, '0')}:${now.getMinutes().toString().padStart(2, '0')}:${now.getSeconds().toString().padStart(2, '0')}`;
+
+      const formData = {
+        roomName: document.getElementById('room-name').value,
+        name: document.getElementById('person-name').value,
+        idCard: document.getElementById('id-card').value,
+        phone: document.getElementById('phone').value,
+        reason: document.getElementById('reason').value,
+        time: timeStr
+      };
+
+      if (id) {
+        // 编辑现有记录
+        const index = records.findIndex(r => r.id == id);
+        records[index] = { ...records[index], ...formData };
+      } else {
+        // 新增记录
+        records.unshift({ id: Date.now(), ...formData });
+      }
+
+      // 保存到本地存储
+      localStorage.setItem('roomRecords', JSON.stringify(records));
+      renderRecords();
+      modalEl.classList.add('hidden');
+    }
+
+    // 编辑记录
+    window.editRecord = function(id) {
+      const record = records.find(r => r.id == id);
+      if (!record) return;
+
+      modalTitle.textContent = '编辑登记';
+      document.getElementById('record-id').value = record.id;
+      document.getElementById('room-name').value = record.roomName;
+      document.getElementById('person-name').value = record.name;
+      document.getElementById('id-card').value = record.idCard;
+      document.getElementById('phone').value = record.phone;
+      document.getElementById('reason').value = record.reason;
+      
+      modalEl.classList.remove('hidden');
+    }
+
+    // 删除记录
+    window.deleteRecord = function(id) {
+      if (confirm('确定要删除这条记录吗？')) {
+        records = records.filter(r => r.id != id);
+        localStorage.setItem('roomRecords', JSON.stringify(records));
+        renderRecords();
+      }
+    }
+  </script>
+</body>
+</html>
